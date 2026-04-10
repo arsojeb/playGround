@@ -1,0 +1,269 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Playground Pro IDE</title>
+
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", sans-serif;
+        background: #0b0b0b;
+        color: white;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header {
+        padding: 10px 15px;
+        background: #111;
+        color: #00ff88;
+        font-weight: bold;
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #222;
+      }
+
+      .nav {
+        display: flex;
+        background: #111;
+        border-bottom: 1px solid #222;
+      }
+
+      .nav button {
+        flex: 1;
+        padding: 12px;
+        background: transparent;
+        color: #aaa;
+        border: none;
+        cursor: pointer;
+      }
+
+      .nav button.active {
+        background: #00ff88;
+        color: black;
+        font-weight: bold;
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+      }
+
+      .editor,
+      .output {
+        width: 50%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .editor {
+        border-right: 1px solid #222;
+      }
+
+      .bar {
+        display: flex;
+        gap: 10px;
+        padding: 10px;
+      }
+
+      button {
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      .run {
+        background: #00ff88;
+        color: black;
+      }
+      .clear {
+        background: #ff4d4d;
+        color: white;
+      }
+
+      textarea {
+        flex: 1;
+        margin: 10px;
+        padding: 12px;
+        background: #1e1e1e;
+        color: #00ff88;
+        border: none;
+        border-radius: 10px;
+        font-family: monospace;
+        resize: none;
+        outline: none;
+      }
+
+      iframe {
+        flex: 1;
+        border: none;
+        background: white;
+      }
+
+      @media (max-width: 768px) {
+        .main {
+          flex-direction: column;
+        }
+        .editor,
+        .output {
+          width: 100%;
+          height: 50%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div>⚡ Playground Pro IDE</div>
+      <div id="status">Mode: HTML</div>
+    </div>
+
+    <div class="nav">
+      <button id="tab-html" class="active" onclick="switchTab('html')">
+        HTML
+      </button>
+      <button id="tab-js" onclick="switchTab('js')">JS</button>
+      <button id="tab-py" onclick="switchTab('py')">PY</button>
+    </div>
+
+    <div class="main">
+      <div class="editor">
+        <div class="bar">
+          <button class="run" onclick="runCode()">RUN ▶</button>
+          <button class="clear" onclick="clearCode()">CLEAR 🧹</button>
+        </div>
+
+        <textarea id="htmlCode"><h1>Hello World</h1></textarea>
+
+        <textarea id="jsCode" style="display: none">
+console.log("JS Running");
+    </textarea
+        >
+
+        <textarea id="pyCode" style="display: none">
+print("Python Running")
+
+for i in range(5):
+    print(i)
+    </textarea
+        >
+      </div>
+
+      <div class="output">
+        <iframe id="output"></iframe>
+      </div>
+    </div>
+
+    <script>
+      let currentTab = "html";
+      let pyodide;
+      let ready = false;
+
+      /* LOAD PYTHON */
+      loadPyodide().then((p) => {
+        pyodide = p;
+        ready = true;
+        document.getElementById("status").innerText = "Python Ready ✅";
+      });
+
+      /* SWITCH TAB */
+      function switchTab(tab) {
+        currentTab = tab;
+
+        ["html", "js", "py"].forEach((t) => {
+          document.getElementById(t + "Code").style.display = "none";
+          document.getElementById("tab-" + t).classList.remove("active");
+        });
+
+        document.getElementById(tab + "Code").style.display = "block";
+        document.getElementById("tab-" + tab).classList.add("active");
+
+        document.getElementById("status").innerText =
+          "Mode: " + tab.toUpperCase();
+      }
+
+      /* RUN CODE */
+      window.runCode = async function () {
+        const iframe = document.getElementById("output");
+
+        const code = document.getElementById(currentTab + "Code").value;
+
+        /* HTML */
+        if (currentTab === "html") {
+          iframe.srcdoc = `<html><body>${code}</body></html>`;
+        } else if (currentTab === "js") {
+
+        /* JS */
+          iframe.srcdoc = `
+<html>
+<body>
+<pre id="log"></pre>
+
+<script>
+const log = document.getElementById("log");
+
+function print(...args){
+  log.textContent += args.join(" ") + "\\n";
+}
+
+console.log = print;
+
+try {
+  ${code}
+} catch(e){
+  print("Error:", e.message);
+}
+<\/script>
+
+</body>
+</html>
+    `;
+        } else if (currentTab === "py") {
+
+        /* PYTHON */
+          let out = "";
+
+          if (ready) {
+            try {
+              pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+
+${code}
+
+result = sys.stdout.getvalue()
+        `);
+
+              out = pyodide.globals.get("result");
+            } catch (e) {
+              out = "Python Error: " + e;
+            }
+          } else {
+            out = "Loading Python...";
+          }
+
+          iframe.srcdoc = `<pre>${out}</pre>`;
+        }
+      };
+
+      /* CLEAR */
+      window.clearCode = function () {
+        document.getElementById(currentTab + "Code").value = "";
+      };
+
+      /* INIT */
+      runCode();
+    </script>
+  </body>
+</html>
