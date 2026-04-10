@@ -202,8 +202,7 @@ for i in range(5):
         if (currentTab === "html") {
           iframe.srcdoc = `<html><body>${code}</body></html>`;
         } else if (currentTab === "js") {
-
-        /* JS */
+          /* JS */
           iframe.srcdoc = `
 <html>
 <body>
@@ -229,8 +228,7 @@ try {
 </html>
     `;
         } else if (currentTab === "py") {
-
-        /* PYTHON */
+          /* PYTHON */
           let out = "";
 
           if (ready) {
